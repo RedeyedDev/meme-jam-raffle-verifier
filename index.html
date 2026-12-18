@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meme Jam Raffle Verifier</title>
-<meta name="description" content="Recompute any Meme Jam raffle draw yourself: seed commitment, drand beacon, ticket list, every winner.">
+<meta name="description" content="Recompute any Meme Jam raffle or Season Pass prize draw yourself: seed, drand beacon or TON block, ticket list, every winner.">
 <meta name="theme-color" content="#140a1f">
 <link rel="icon" type="image/png" href="./assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -81,6 +81,9 @@
   /* ── panels / form ── */
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; box-shadow: var(--panel-shadow); }
   .form { position: relative; margin-top: -56px; border-width: 2px; }
+  .mode { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); max-width: 100%; }
+  .mode button { background: none; border: 0; border-radius: 11px; padding: 9px 14px; cursor: pointer; font: 800 13px/1 var(--display); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .mode button[aria-pressed="true"] { background: var(--action); color: var(--ink); box-shadow: 0 3px 0 var(--action-shadow); }
   .fields { display: grid; grid-template-columns: 1fr 190px auto; gap: 10px; }
   label.f { display: block; }
   label.f span { display: block; margin: 0 0 5px 4px; font: 800 11px/1 var(--display); letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); }
@@ -220,6 +223,7 @@
     h1 { max-width: calc(100% - 84px); }
     .brand img { height: 40px; }
     .fields { grid-template-columns: 1fr; }
+    .mode { display: flex; } .mode button { flex: 1; padding: 10px 6px; font-size: 12px; }
     .btn { width: 100%; height: 56px; }
     .stats { grid-template-columns: 1fr 1fr; }
     .formula { grid-template-columns: 1fr; }
@@ -251,8 +255,8 @@
     <div class="hero-main">
       <div>
         <span class="eyebrow"><i></i><span data-i18n="eyebrow"></span></span>
-        <h1 data-i18n="h1"></h1>
-        <p data-i18n="intro"></p>
+        <h1 id="h1"></h1>
+        <p id="intro"></p>
       </div>
       <img class="medal" src="./assets/raffle.webp" alt="" width="168" height="168">
     </div>
@@ -261,14 +265,15 @@
 
 <main class="wrap">
   <div class="panel form">
+    <div class="mode" role="group" aria-label="What to verify"><button type="button" data-mode="raffle" data-i18n="mRaffle"></button><button type="button" data-mode="season" data-i18n="mSeason"></button></div>
     <div class="fields">
-      <label class="f"><span data-i18n="lContest"></span><input id="contest" autocomplete="off" spellcheck="false" data-i18n-ph="contestph"></label>
+      <label class="f"><span id="lblMain"></span><input id="contest" autocomplete="off" spellcheck="false"></label>
       <label class="f"><span data-i18n="lMe"></span><input id="me" inputmode="numeric" autocomplete="off" data-i18n-ph="meph"></label>
       <button class="btn" id="run" data-i18n="verify"></button>
     </div>
     <details class="adv">
       <summary data-i18n="advanced"></summary>
-      <p data-i18n="pasteHint"></p>
+      <p id="pasteHint"></p>
       <textarea id="json" spellcheck="false" placeholder='{"contestId": 12, "drawSeed": "…", …}' aria-label="Fairness JSON"></textarea>
       <input id="api" value="https://api.meme-jam.com" aria-label="API base URL" spellcheck="false">
     </details>
@@ -276,7 +281,7 @@
 
   <div id="out" aria-live="polite"></div>
 
-  <h2 data-i18n="howTitle"></h2>
+  <h2 id="howTitle"></h2>
   <ol class="steps" id="steps"></ol>
 
   <footer>
@@ -338,6 +343,40 @@ const I18N = {
     participants: 'Ticket list', error: 'Error: ',
     badInput: 'Enter a raffle number or a 64-character seed hash.', hashNotFound: 'No raffle has this seed hash. Check that you copied it in full.',
     notFound: 'There is no raffle #{id}.', foundByHash: 'Found by seed hash', techId: 'Technical id of this raffle: the contestId value in the pick formula',
+    mRaffle: 'Raffles', mSeason: 'Season Pass draw',
+    h1S: 'Season draw verifier',
+    introS: 'The Season Pass prize draw can be recomputed from public data. This page takes the ticket list from the game API and the block straight from the TON blockchain, then re-runs the draw right here. No trust required.',
+    lSeason: 'Season', seasonph: 'Season number', pasteHintS: 'Paste a saved /game/season/fairness/:number response to verify it without contacting the game API.',
+    howTitleS: 'How the season draw works',
+    stepsS: [
+      'Every season, 30% of all GRAM and USDT paid for Season Passes goes into the season fund. Pass holders get tickets: <code>1</code> for the Pass and <code>1</code> for every tier reached. The game team’s own accounts take no part in the draw and aren’t on the list.',
+      'Tickets freeze the moment the season ends. Points and Passes after that already belong to the next season.',
+      'The draw uses the <b>first TON masterchain block</b> generated at or after the season end. Its hash doesn’t exist until then, so nobody can know the outcome while tiers can still be earned, the game included.',
+      'Seed = <code>sha256("season:" + seasonId + ":draw:" + list + ":block:" + blockHash)</code>. The list is <code>userId:tickets</code> pairs sorted by userId and joined with commas. There are no secrets in it at all.',
+      'The seed starts a small deterministic generator (cyrb128 + sfc32). For each place it gives a number in [0, 1); multiplied by the tickets left, that is a position in the weighted list. A winner leaves the list with all their tickets, so nobody wins twice. Ten winners split the fund: 50%, 15%, 15%, and the remaining 20% equally among places 4–10.',
+    ],
+    loadingSubS: 'Fetching the ticket list and the TON block',
+    seasonN: 'Season {n}', techIdS: 'Technical id of this season: the seasonId value in the seed formula',
+    vWaitSubS: 'The draw runs a couple of minutes after the season ends, as soon as the TON block is out.',
+    endsInS: 'The season ends in {t}', drawingS: 'The season is over, the draw is about to run.',
+    sInDraw: 'In the draw', sWinners: 'Winners', sBlock: 'TON block', sEnds: 'Season ends', sFund: 'Prize fund', sFundEmpty: 'Empty so far',
+    fTitleS: 'What the seed is made of',
+    tix: 'Tickets', tixSub: 'Frozen when the season ended: 1 for the Pass + 1 for every tier reached.', tixList: 'List · userId:tickets', tixLater: 'The list is published when the season ends.',
+    blk: 'TON block', blkSub: 'The first masterchain block after the season ended. Nobody could know its hash earlier.', blkNo: 'Block', blkHash: 'Root hash',
+    blkLater: 'Doesn’t exist yet: it will be the first block after the season ends.', blkLegacy: 'This season was drawn before the block was added to the seed.',
+    sd: 'Seed', sdSub: 'sha256 of the season id, the ticket list and the block hash. Every winner is derived from it.', sdLater: 'Appears after the draw.',
+    tlEnded: 'Season ended', tlBlock: 'TON block out',
+    cSList: 'The ticket list matches the totals recorded at the draw ({p} players, {t} tickets)',
+    cSBlockHash: 'Block {n}: the hash used by the game matches the TON blockchain (asked {src} directly)',
+    cSBlockFirst: 'It is the first masterchain block after the season ended: it came out {d} s after the end, the block before it is earlier than the end',
+    cSBlockSkip: 'TON block check skipped: the public TON APIs didn’t answer. Open the block in an explorer and compare the root hash yourself, or try again in a minute.',
+    cSDrawn: 'The draw ran {d} s after the block came out',
+    cSLegacy: 'No TON block: this season was drawn before the block was added to the seed.',
+    cSSeed: 'sha256(season id + ticket list + block hash) equals the published seed',
+    cSShares: 'Prizes follow the published split of the fund ({fund})',
+    youWonS: '🏆 You took place {place}: {prize}',
+    noWinnersS: 'No Pass holders took part, so there are no winners.',
+    badInputS: 'Enter a season number.', notFoundS: 'There is no season {id}.',
   },
   ru: {
     eyebrow: 'ОТКРЫТЫЙ КОД · СЧИТАЕТ ТВОЙ БРАУЗЕР', h1: 'Проверка розыгрыша',
@@ -380,6 +419,40 @@ const I18N = {
     participants: 'Список билетов', error: 'Ошибка: ',
     badInput: 'Введи номер розыгрыша или хеш сида из 64 символов.', hashNotFound: 'Розыгрыша с таким хешем сида нет. Проверь, что скопировал его целиком.',
     notFound: 'Розыгрыша №{id} нет.', foundByHash: 'Найден по хешу сида', techId: 'Технический id розыгрыша — значение contestId в формуле выбора',
+    mRaffle: 'Розыгрыши', mSeason: 'Розыгрыш Season Pass',
+    h1S: 'Проверка розыгрыша сезона',
+    introS: 'Розыгрыш призов Season Pass можно пересчитать по публичным данным. Страница берёт список билетов из API игры, а блок — напрямую из блокчейна TON, и заново проводит розыгрыш прямо здесь. Верить на слово не нужно.',
+    lSeason: 'Сезон', seasonph: 'Номер сезона', pasteHintS: 'Вставь сохранённый ответ /game/season/fairness/:номер — проверка пройдёт без обращения к API игры.',
+    howTitleS: 'Как устроен розыгрыш сезона',
+    stepsS: [
+      'Каждый сезон 30% всех GRAM и USDT, заплаченных за Season Pass, идут в фонд сезона. Владельцы Pass получают билеты: <code>1</code> за Pass и <code>1</code> за каждый взятый тир. Аккаунты команды игры в розыгрыше не участвуют, в списке их нет.',
+      'Билеты замораживаются в момент конца сезона. Очки и Pass после него идут уже в следующий сезон.',
+      'Розыгрыш берёт <b>первый блок мастерчейна TON</b>, вышедший не раньше конца сезона. До этого его хеша не существует, поэтому исход не знает никто, пока ещё можно брать тиры, — в том числе игра.',
+      'Seed = <code>sha256("season:" + seasonId + ":draw:" + список + ":block:" + хешБлока)</code>. Список — пары <code>userId:билетов</code>, отсортированные по userId, через запятую. Секретов в нём нет вообще.',
+      'Seed запускает небольшой детерминированный генератор (cyrb128 + sfc32). Для каждого места он даёт число в [0, 1); умноженное на число оставшихся билетов, оно даёт позицию во взвешенном списке. Победитель уходит из списка со всеми билетами — дважды выиграть нельзя. Десять победителей делят фонд: 50%, 15%, 15%, остальные 20% поровну между местами 4–10.',
+    ],
+    loadingSubS: 'Загружаю список билетов и блок TON',
+    seasonN: 'Сезон {n}', techIdS: 'Технический id сезона — значение seasonId в формуле seed',
+    vWaitSubS: 'Розыгрыш проходит через пару минут после конца сезона — как только выйдет блок TON.',
+    endsInS: 'Сезон закончится через {t}', drawingS: 'Сезон закончен, розыгрыш вот-вот пройдёт.',
+    sInDraw: 'В розыгрыше', sWinners: 'Победителей', sBlock: 'Блок TON', sEnds: 'Конец сезона', sFund: 'Призовой фонд', sFundEmpty: 'Пока пуст',
+    fTitleS: 'Из чего складывается seed',
+    tix: 'Билеты', tixSub: 'Заморожены в момент конца сезона: 1 за Pass + 1 за каждый взятый тир.', tixList: 'Список · userId:билетов', tixLater: 'Список публикуется, когда сезон закончится.',
+    blk: 'Блок TON', blkSub: 'Первый блок мастерчейна после конца сезона. Раньше его хеш не знал никто.', blkNo: 'Блок', blkHash: 'Root hash',
+    blkLater: 'Ещё не существует: это будет первый блок после конца сезона.', blkLegacy: 'Этот сезон разыгран до того, как блок вошёл в seed.',
+    sd: 'Seed', sdSub: 'sha256 от id сезона, списка билетов и хеша блока. Из него выводится каждый победитель.', sdLater: 'Появится после розыгрыша.',
+    tlEnded: 'Сезон закончен', tlBlock: 'Вышел блок TON',
+    cSList: 'Список билетов сходится с итогами, записанными при розыгрыше ({p} игроков, {t} билетов)',
+    cSBlockHash: 'Блок {n}: хеш, который использовала игра, совпадает с блокчейном TON (спросили напрямую у {src})',
+    cSBlockFirst: 'Это первый блок мастерчейна после конца сезона: он вышел через {d} с после конца, а блок перед ним — раньше конца',
+    cSBlockSkip: 'Проверка блока TON пропущена: публичные API TON не ответили. Открой блок в обозревателе и сравни root hash сам или попробуй через минуту.',
+    cSDrawn: 'Розыгрыш проведён через {d} с после выхода блока',
+    cSLegacy: 'Блока TON нет: этот сезон разыгран до того, как блок вошёл в seed.',
+    cSSeed: 'sha256(id сезона + список билетов + хеш блока) совпадает с опубликованным seed',
+    cSShares: 'Призы соответствуют объявленным долям фонда ({fund})',
+    youWonS: '🏆 Твоё место — {place}: {prize}',
+    noWinnersS: 'Владельцев Pass в розыгрыше не было — победителей нет.',
+    badInputS: 'Введи номер сезона.', notFoundS: 'Сезона {id} нет.',
   },
   ua: {
     eyebrow: 'ВІДКРИТИЙ КОД · РАХУЄ ТВІЙ БРАУЗЕР', h1: 'Перевірка розіграшу',
@@ -422,6 +495,40 @@ const I18N = {
     participants: 'Список квитків', error: 'Помилка: ',
     badInput: 'Введи номер розіграшу або хеш сіду з 64 символів.', hashNotFound: 'Розіграшу з таким хешем сіду немає. Перевір, що скопіював його повністю.',
     notFound: 'Розіграшу №{id} немає.', foundByHash: 'Знайдено за хешем сіду', techId: 'Технічний id розіграшу — значення contestId у формулі вибору',
+    mRaffle: 'Розіграші', mSeason: 'Розіграш Season Pass',
+    h1S: 'Перевірка розіграшу сезону',
+    introS: 'Розіграш призів Season Pass можна перерахувати за публічними даними. Сторінка бере список квитків з API гри, а блок — напряму з блокчейну TON, і заново проводить розіграш просто тут. Вірити на слово не потрібно.',
+    lSeason: 'Сезон', seasonph: 'Номер сезону', pasteHintS: 'Встав збережену відповідь /game/season/fairness/:номер — перевірка пройде без звернення до API гри.',
+    howTitleS: 'Як влаштований розіграш сезону',
+    stepsS: [
+      'Щосезону 30% усіх GRAM і USDT, сплачених за Season Pass, ідуть у фонд сезону. Власники Pass отримують квитки: <code>1</code> за Pass і <code>1</code> за кожен узятий тир. Акаунти команди гри в розіграші участі не беруть, у списку їх немає.',
+      'Квитки заморожуються в момент кінця сезону. Очки та Pass після нього йдуть уже в наступний сезон.',
+      'Розіграш бере <b>перший блок мастерчейну TON</b>, що вийшов не раніше кінця сезону. До цього його хешу не існує, тож результат не знає ніхто, поки ще можна брати тири, — зокрема й гра.',
+      'Seed = <code>sha256("season:" + seasonId + ":draw:" + список + ":block:" + хешБлоку)</code>. Список — пари <code>userId:квитків</code>, відсортовані за userId, через кому. Секретів у ньому немає взагалі.',
+      'Seed запускає невеликий детермінований генератор (cyrb128 + sfc32). Для кожного місця він дає число в [0, 1); помножене на кількість квитків, що залишилися, воно дає позицію у зваженому списку. Переможець виходить зі списку з усіма квитками — двічі виграти неможливо. Десять переможців ділять фонд: 50%, 15%, 15%, решту 20% порівну між місцями 4–10.',
+    ],
+    loadingSubS: 'Завантажую список квитків і блок TON',
+    seasonN: 'Сезон {n}', techIdS: 'Технічний id сезону — значення seasonId у формулі seed',
+    vWaitSubS: 'Розіграш відбувається за кілька хвилин після кінця сезону — щойно вийде блок TON.',
+    endsInS: 'Сезон закінчиться через {t}', drawingS: 'Сезон закінчено, розіграш от-от відбудеться.',
+    sInDraw: 'У розіграші', sWinners: 'Переможців', sBlock: 'Блок TON', sEnds: 'Кінець сезону', sFund: 'Призовий фонд', sFundEmpty: 'Поки порожній',
+    fTitleS: 'З чого складається seed',
+    tix: 'Квитки', tixSub: 'Заморожені в момент кінця сезону: 1 за Pass + 1 за кожен узятий тир.', tixList: 'Список · userId:квитків', tixLater: 'Список публікується, коли сезон закінчиться.',
+    blk: 'Блок TON', blkSub: 'Перший блок мастерчейну після кінця сезону. Раніше його хеш не знав ніхто.', blkNo: 'Блок', blkHash: 'Root hash',
+    blkLater: 'Ще не існує: це буде перший блок після кінця сезону.', blkLegacy: 'Цей сезон розіграно до того, як блок увійшов у seed.',
+    sd: 'Seed', sdSub: 'sha256 від id сезону, списку квитків і хешу блоку. З нього виводиться кожен переможець.', sdLater: 'Зʼявиться після розіграшу.',
+    tlEnded: 'Сезон закінчено', tlBlock: 'Вийшов блок TON',
+    cSList: 'Список квитків збігається з підсумками, записаними під час розіграшу ({p} гравців, {t} квитків)',
+    cSBlockHash: 'Блок {n}: хеш, який використала гра, збігається з блокчейном TON (запитали напряму в {src})',
+    cSBlockFirst: 'Це перший блок мастерчейну після кінця сезону: він вийшов через {d} с після кінця, а блок перед ним — раніше кінця',
+    cSBlockSkip: 'Перевірку блоку TON пропущено: публічні API TON не відповіли. Відкрий блок в оглядачі й порівняй root hash сам або спробуй за хвилину.',
+    cSDrawn: 'Розіграш проведено через {d} с після виходу блоку',
+    cSLegacy: 'Блоку TON немає: цей сезон розіграно до того, як блок увійшов у seed.',
+    cSSeed: 'sha256(id сезону + список квитків + хеш блоку) збігається з опублікованим seed',
+    cSShares: 'Призи відповідають оголошеним часткам фонду ({fund})',
+    youWonS: '🏆 Твоє місце — {place}: {prize}',
+    noWinnersS: 'Власників Pass у розіграші не було — переможців немає.',
+    badInputS: 'Введи номер сезону.', notFoundS: 'Сезону {id} немає.',
   },
 };
 
@@ -440,12 +547,24 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const nf = (n) => Number(n).toLocaleString(LANGS[lang]);
 const dt = (v) => new Date(v).toLocaleString(LANGS[lang], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }) + ' UTC';
 
+// Two kinds of draw on one page: raffles (seed + drand) and the Season Pass prize draw (ticket list + TON block).
+let mode = /^\d+$/.test(qs.get('season') || '') ? 'season' : 'raffle';
+
 function applyLang() {
+  const S = mode === 'season';
   document.documentElement.lang = LANGS[lang];
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-  $('steps').innerHTML = I18N[lang].steps.map((s) => `<li>${s}</li>`).join('');
+  document.querySelectorAll('.mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  $('h1').textContent = t(S ? 'h1S' : 'h1');
+  $('intro').textContent = t(S ? 'introS' : 'intro');
+  $('lblMain').textContent = t(S ? 'lSeason' : 'lContest');
+  $('contest').placeholder = t(S ? 'seasonph' : 'contestph');
+  $('contest').inputMode = S ? 'numeric' : 'text';
+  $('pasteHint').textContent = t(S ? 'pasteHintS' : 'pasteHint');
+  $('howTitle').textContent = t(S ? 'howTitleS' : 'howTitle');
+  $('steps').innerHTML = (I18N[lang][S ? 'stepsS' : 'steps'] ?? I18N.en[S ? 'stepsS' : 'steps']).map((s) => `<li>${s}</li>`).join('');
   if (lastRender) lastRender(false);
 }
 
@@ -551,6 +670,160 @@ async function verify(data) {
   if (rows.length) add(mismatches ? 'bad' : 'ok', mismatches ? 'cWinnersBad' : 'cWinners', { n: mismatches || rows.length, total: rows.length });
 
   return { checks, rows, snapshot, totalTickets, drawKey, timing, ok: checks.every((c) => c.status !== 'bad') };
+}
+
+// ── season draw math ──────────────────────────────────────────────────
+// Same code as the game server: backend/src/game/engine/prng.ts and season/season.draw.ts.
+function cyrb128(str) {
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  for (let i = 0, k; i < str.length; i++) {
+    k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
+}
+// One sfc32 step: a number in [0, 1) and the next state.
+function nextFloat(s) {
+  let [a, b, c, d] = s;
+  a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+  let x = (a + b) | 0;
+  a = b ^ (b >>> 9);
+  b = (c + (c << 3)) | 0;
+  c = (c << 21) | (c >>> 11);
+  d = (d + 1) | 0;
+  x = (x + d) | 0;
+  c = (c + x) | 0;
+  return { value: (x >>> 0) / 4294967296, state: [a >>> 0, b >>> 0, c >>> 0, d >>> 0] };
+}
+function seedRng(seed) {
+  let state = cyrb128(seed);
+  for (let i = 0; i < 12; i++) state = nextFloat(state).state;
+  return state;
+}
+// entrants: [[userId, tickets], …]
+const seasonCanon = (entrants) => entrants.slice().sort((a, b) => a[0] - b[0]).map((e) => `${e[0]}:${e[1]}`).join(',');
+const seasonPreimage = (seasonId, entrants, blockHash) => `season:${seasonId}:draw:${seasonCanon(entrants)}${blockHash ? `:block:${String(blockHash).toLowerCase()}` : ''}`;
+// Weighted pick without replacement: a winner leaves with all their tickets.
+function pickSeasonWinners(seed, entrants, winners) {
+  const pool = entrants.filter((e) => e[1] > 0).map((e) => [e[0], e[1]]).sort((a, b) => a[0] - b[0]);
+  let rng = seedRng(seed);
+  const out = [];
+  while (out.length < winners && pool.length) {
+    const total = pool.reduce((s, e) => s + e[1], 0);
+    const f = nextFloat(rng); rng = f.state;
+    let r = Math.floor(f.value * total);
+    let idx = pool.length - 1;
+    for (let i = 0; i < pool.length; i++) { if (r < pool[i][1]) { idx = i; break; } r -= pool[i][1]; }
+    const [w] = pool.splice(idx, 1);
+    out.push({ place: out.length + 1, userId: w[0], tickets: w[1] });
+  }
+  return out;
+}
+// Fund split by place, in base units (BigInt): fixed basis points for the listed places, the rest equally
+// among the other places, the rounding tail goes to the last place.
+function seasonShares(fund, winners, bps) {
+  if (fund <= 0n || winners <= 0) return Array.from({ length: Math.max(0, winners) }, () => 0n);
+  const out = [];
+  let fixed = 0n;
+  for (let p = 1; p <= winners; p++) {
+    if (bps[p] !== undefined) { const v = (fund * BigInt(bps[p])) / 10000n; out.push(v); fixed += v; } else out.push(-1n);
+  }
+  const rest = out.filter((v) => v === -1n).length;
+  if (rest === 0) { out[out.length - 1] += fund - fixed; return out; }
+  const each = (fund - fixed) / BigInt(rest);
+  let given = fixed, lastRest = -1;
+  for (let i = 0; i < out.length; i++) if (out[i] === -1n) { out[i] = each; given += each; lastRest = i; }
+  out[lastRest] += fund - given;
+  return out;
+}
+// ── end of season draw math ───────────────────────────────────────────
+
+// TON masterchain block header, asked from public APIs directly (not through the game).
+const TON_MASTER = 'workchain=-1&shard=-9223372036854775808';
+const tonBlockUrl = (seqno) => `https://tonviewer.com/block/(-1,8000000000000000,${seqno})`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let tonLastCall = 0;
+async function tonHeader(seqno) {
+  try {
+    // toncenter without a key allows about one request a second
+    const wait = tonLastCall + 1100 - Date.now();
+    if (wait > 0) await sleep(wait);
+    tonLastCall = Date.now();
+    const j = await fetchJson(`https://toncenter.com/api/v2/getBlockHeader?${TON_MASTER}&seqno=${seqno}`);
+    if (!j.ok || !j.result?.id?.root_hash) throw new Error('toncenter');
+    return { seqno: Number(j.result.id.seqno), utime: Number(j.result.gen_utime), hash: hex(Uint8Array.from(atob(j.result.id.root_hash), (c) => c.charCodeAt(0))), src: 'toncenter.com' };
+  } catch {
+    const j = await fetchJson(`https://tonapi.io/v2/blockchain/blocks/(-1,8000000000000000,${seqno})`);
+    if (!j.root_hash) throw new Error('tonapi');
+    return { seqno: Number(j.seqno), utime: Number(j.gen_utime), hash: String(j.root_hash).toLowerCase(), src: 'tonapi.io' };
+  }
+}
+
+const units = (v, dec, show = 4) => {
+  const b = BigInt(v || 0);
+  const str = b.toString().padStart(dec + 1, '0');
+  const frac = str.slice(-dec).slice(0, show).replace(/0+$/, '');
+  return frac ? `${str.slice(0, -dec)}.${frac}` : str.slice(0, -dec);
+};
+const money = (usdtMicro, tonNano) => [BigInt(usdtMicro || 0) > 0n && `${units(usdtMicro, 6)} USDT`, BigInt(tonNano || 0) > 0n && `${units(tonNano, 9)} GRAM`].filter(Boolean).join(' + ');
+
+async function verifySeason(data) {
+  const checks = [];
+  const add = (status, key, vars, detail) => checks.push({ status, key, vars, detail });
+  const entries = (data.entrants || []).map((e) => [Number(e[0]), Number(e[1])]).filter((e) => e[1] > 0).sort((a, b) => a[0] - b[0]);
+  const totalTickets = entries.reduce((s, e) => s + e[1], 0);
+  add(entries.length === Number(data.entrantsCount) && totalTickets === Number(data.ticketsTotal) ? 'ok' : 'bad', 'cSList', { p: entries.length, t: totalTickets });
+
+  const endSec = Math.ceil(Date.parse(data.endAt) / 1000);
+  let block = null;
+  if (data.blockSeqno) {
+    try {
+      const cur = await tonHeader(data.blockSeqno);
+      const prev = await tonHeader(Number(data.blockSeqno) - 1);
+      add(cur.hash === String(data.blockHash).toLowerCase() ? 'ok' : 'bad', 'cSBlockHash', { n: data.blockSeqno, src: cur.src }, cur.hash);
+      add(cur.utime >= endSec && prev.utime < endSec ? 'ok' : 'bad', 'cSBlockFirst', { d: cur.utime - endSec },
+        `#${prev.seqno} · ${new Date(prev.utime * 1000).toISOString()}  →  #${cur.seqno} · ${new Date(cur.utime * 1000).toISOString()}`);
+      block = { ...cur, closeGap: cur.utime - endSec, drawGap: null };
+      if (data.drawAt) {
+        block.drawGap = Math.round(Date.parse(data.drawAt) / 1000 - cur.utime);
+        add(block.drawGap >= 0 ? 'ok' : 'bad', 'cSDrawn', { d: block.drawGap });
+      }
+    } catch {
+      add('warn', 'cSBlockSkip', {}, tonBlockUrl(data.blockSeqno));
+    }
+  } else {
+    add('info', 'cSLegacy');
+  }
+
+  const preimage = seasonPreimage(data.seasonId, entries, data.blockHash);
+  const seed = hex(await sha256(enc.encode(preimage)));
+  add(seed === String(data.seed).toLowerCase() ? 'ok' : 'bad', 'cSSeed', {}, seed);
+
+  const picked = pickSeasonWinners(seed, entries, Number(data.winnersCount));
+  const announced = (data.winners || []).slice().sort((a, b) => a.place - b.place);
+  const rows = Array.from({ length: Math.max(picked.length, announced.length) }, (_, i) => ({ w: announced[i] ?? null, uid: picked[i]?.userId ?? null }));
+  const mismatches = rows.filter((r) => !r.w || r.uid !== Number(r.w.userId)).length;
+  if (rows.length) add(mismatches ? 'bad' : 'ok', mismatches ? 'cWinnersBad' : 'cWinners', { n: mismatches || rows.length, total: rows.length });
+
+  // With a full set of winners the whole fund is paid out, so the fund is the sum of the prizes.
+  if (announced.length && announced.length === Number(data.winnersCount)) {
+    const split = (field) => {
+      const fund = announced.reduce((s, w) => s + BigInt(w[field] || 0), 0n);
+      const sh = seasonShares(fund, announced.length, data.sharesBps || {});
+      return { fund, ok: announced.every((w, i) => BigInt(w[field] || 0) === sh[i]) };
+    };
+    const u = split('usdtMicro'), g = split('tonNano');
+    add(u.ok && g.ok ? 'ok' : 'bad', 'cSShares', { fund: money(u.fund, g.fund) || '0' });
+  }
+
+  return { checks, rows, snapshot: entries, totalTickets, seed, preimage, block, ok: checks.every((c) => c.status !== 'bad') };
 }
 
 // ── rendering ─────────────────────────────────────────────────────────
@@ -680,12 +953,127 @@ function renderResult(data, res) {
   lastRender();
 }
 
+// ── season rendering ──────────────────────────────────────────────────
+function seasonHead(data, drawn) {
+  return `<div class="rhead rise">
+    <span class="num">${esc(t('seasonN', { n: data.idx }))}</span><span class="ttl">${esc(data.name || '')}</span>
+    <span class="pill" title="${esc(t('techIdS'))}">seasonId ${esc(data.seasonId)}</span>
+    <span class="pill ${drawn ? 'done' : ''}">${esc(t(drawn ? 'stDone' : 'stWait'))}</span></div>`;
+}
+const blockLink = (seqno) => `<a href="${tonBlockUrl(seqno)}" target="_blank" rel="noopener">${esc(seqno)}</a>`;
+
+function seasonFormula(data, res) {
+  const drawn = !!res;
+  const hasList = Array.isArray(data.entrants);
+  const canon = hasList ? seasonCanon(data.entrants.map((e) => [Number(e[0]), Number(e[1])])) : '';
+  const shown = canon.length > 220 ? `${canon.slice(0, 220)}…` : canon;
+  const tixHalf = `<div class="half" style="--c:var(--orange)"><h3><i>🎟</i>${esc(t('tix'))}</h3><p>${esc(hasList ? t('tixSub') : t('tixLater'))}</p>
+    ${hasList ? `<div class="kv"><span>${esc(t('tixList'))}</span><button type="button" class="hash" data-copy="${esc(canon)}" data-ok="${esc(t('copy'))}">${esc(shown || '—')}</button></div>` : ''}</div>`;
+  const legacy = drawn && !data.blockSeqno;
+  const blkHalf = `<div class="half ${legacy ? 'dim' : ''}" style="--c:var(--teal)"><h3><i>⛓</i>${esc(t('blk'))}</h3>
+    <p>${esc(legacy ? t('blkLegacy') : data.blockSeqno ? t('blkSub') : t('blkLater'))}</p>
+    ${data.blockSeqno ? `<div class="kv"><span>${esc(t('blkNo'))}</span><a class="hash" style="text-decoration:none;cursor:pointer" href="${tonBlockUrl(data.blockSeqno)}" target="_blank" rel="noopener">#${esc(data.blockSeqno)}${res?.block ? ` · ${esc(dt(res.block.utime * 1000))}` : ''} ↗</a></div>` : ''}
+    ${data.blockHash ? hashBtn(t('blkHash'), data.blockHash) : ''}</div>`;
+  const seedHalf = `<div class="half" style="--c:var(--yellow)"><h3><i>🔑</i>${esc(t('sd'))}</h3>
+    <p>${esc(drawn ? t('sdSub') : t('sdLater'))}</p>
+    ${drawn ? hashBtn('sha256', res.seed) : ''}</div>`;
+  return `<h2 class="rise">${esc(t('fTitleS'))}</h2><div class="formula rise">${tixHalf}<div class="op">+</div>${blkHalf}<div class="op">=</div>${seedHalf}</div>`;
+}
+
+function ticketList(snapshot, totalTickets, me) {
+  const maxT = Math.max(1, ...snapshot.map((e) => e[1]));
+  return `<details class="tix rise"><summary>${esc(t('participants'))} · ${nf(snapshot.length)}</summary>
+    <div class="panel tlist">${snapshot.map(([u, c]) => `
+      <div class="trow ${u === me ? 'me' : ''}"><span>#${u}</span><span class="bar"><i style="width:${(c / maxT) * 100}%"></i></span><span class="c">×${nf(c)}</span><span class="pc">${((c / totalTickets) * 100).toFixed(1)}%</span></div>`).join('')}
+    </div>
+  </details>`;
+}
+
+function renderSeasonPending(data) {
+  lastRender = () => {
+    clearInterval(countdownTimer);
+    const me = Number($('me').value) || null;
+    const endMs = Date.parse(data.endAt);
+    const left = () => (endMs > Date.now() ? t('endsInS', { t: fmtLeft(endMs - Date.now()) }) : t('drawingS'));
+    const list = Array.isArray(data.entrants) ? data.entrants.map((e) => [Number(e[0]), Number(e[1])]).sort((a, b) => a[0] - b[0]) : null;
+    $('out').innerHTML = `
+      ${verdict('wait', '⏳', t('vWait'), `${esc(t('vWaitSubS'))}<br><b id="cd" style="font:800 15px/1.6 var(--display);letter-spacing:.8px;text-transform:none">${esc(left())}</b>`)}
+      ${seasonHead(data, false)}
+      <div class="stats two rise">
+        ${stat(esc(new Date(data.endAt).toLocaleString(LANGS[lang], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })), t('sEnds'))}
+        ${stat(esc(money(data.poolUsdtMicro, data.poolTonNano) || t('sFundEmpty')), t('sFund'))}
+      </div>
+      <div class="stats two rise">${stat(nf(data.entrantsCount ?? 0), t('sInDraw'))}${stat(nf(data.ticketsTotal ?? 0), t('sTickets'))}</div>
+      ${seasonFormula(data, null)}
+      ${list && list.length ? ticketList(list, list.reduce((s, e) => s + e[1], 0), me) : ''}`;
+    countdownTimer = setInterval(() => { const el = $('cd'); if (el) el.textContent = left(); }, 1000);
+  };
+  lastRender();
+}
+
+function renderSeasonResult(data, res) {
+  let first = true;
+  lastRender = () => {
+    clearInterval(countdownTimer);
+    const me = Number($('me').value) || null;
+    const mine = me ? res.snapshot.find((e) => e[0] === me) : null;
+    const myWin = me ? res.rows.find((r) => r.w && Number(r.w.userId) === me) : null;
+    const prize = (w) => (w ? money(w.usdtMicro, w.tonNano) || '—' : '—');
+    const youBlock = !me ? '' : `<div class="you rise">
+        <div class="tag"><small>${esc(t('youTag'))}</small><b>#${esc(me)}</b></div>
+        ${mine
+          ? `<div class="line">${t('you', { t: nf(mine[1]), total: nf(res.totalTickets), pct: ((mine[1] / res.totalTickets) * 100).toFixed(2) })}</div>
+             <div class="bar"><i style="width:${((mine[1] / res.totalTickets) * 100).toFixed(2)}%"></i></div>
+             <div class="won" ${myWin ? '' : 'style="background:var(--surface2);color:var(--muted)"'}>${myWin
+               ? esc(t('youWonS', { place: myWin.w.place, prize: prize(myWin.w) }))
+               : esc(t('youLost'))}</div>`
+          : `<div class="line" style="grid-row:span 2">${esc(t('youNone', { id: me }))}</div>`}
+      </div>`;
+    const b = res.block;
+    const timeline = !b ? '' : `<div class="tl rise">
+        <div class="n"><b>${esc(t('tlEnded'))}</b><span>${esc(dt(data.endAt))}</span></div>
+        <div class="gap">+${nf(b.closeGap)} s →</div>
+        <div class="n"><b>${esc(t('tlBlock'))}</b><span>#${esc(b.seqno)} · ${esc(dt(b.utime * 1000))}</span></div>
+        <div class="gap">${b.drawGap == null ? '→' : `+${nf(b.drawGap)} s →`}</div>
+        <div class="n"><b>${esc(t('tlDrawn'))}</b><span>${data.drawAt ? esc(dt(data.drawAt)) : '—'}</span></div>
+      </div>`;
+    $('out').innerHTML = `
+      ${res.ok ? verdict('ok', '✓', t('vOk'), esc(t('vOkSub')), first ? confetti() : '') : verdict('bad', '✗', t('vBad'), esc(t('vBadSub')))}
+      ${seasonHead(data, true)}
+      <div class="stats rise">
+        ${stat(nf(res.snapshot.length), t('sInDraw'))}${stat(nf(res.totalTickets), t('sTickets'))}${stat(nf(res.rows.length), t('sWinners'))}
+        ${stat(data.blockSeqno ? blockLink(data.blockSeqno) : '—', t('sBlock'))}
+      </div>
+      ${youBlock}
+      ${seasonFormula(data, res)}
+      ${timeline}
+      <h2 class="rise">${esc(t('checks'))} <small>${res.checks.filter((c) => c.status === 'ok').length}/${res.checks.filter((c) => c.status !== 'info').length}</small></h2>
+      <div class="panel rise" style="padding:0"><ul class="checks">${res.checks.map((c, i) => `
+        <li style="animation-delay:${first ? i * 70 : 0}ms"><span class="ci ${c.status}">${ICON[c.status]}</span>
+        <span class="t">${esc(t(c.key, c.vars))}${c.detail ? `<span class="d">${esc(c.detail)}</span>` : ''}</span></li>`).join('')}
+      </ul></div>
+      <h2 class="rise">${esc(t('winners'))} <small>${res.rows.length}</small></h2>
+      ${res.rows.length ? `<div class="panel rise" style="padding:0"><div class="colhint">${esc(t('colHint'))}</div><div class="rows">${res.rows.map((r, i) => {
+        const ok = !!r.w && r.uid === Number(r.w.userId);
+        const isMe = me && r.w && Number(r.w.userId) === me;
+        return `<div class="wrow ${isMe ? 'me' : ''}">
+          <span class="n">${i + 1}</span>
+          <span class="p">${esc(prize(r.w))}${isMe ? `<em>${esc(t('youTag'))}</em>` : ''}</span>
+          <span class="u">#${esc(r.uid ?? '—')}${ok ? '' : `<small>${esc(t('announced'))} #${esc(r.w?.userId ?? '—')}</small>`}</span>
+          <span class="ci ${ok ? 'ok' : 'bad'}" style="width:24px;height:24px;font-size:13px">${ok ? '✓' : '✗'}</span></div>`;
+      }).join('')}</div></div>` : `<div class="panel rise muted">${esc(t('noWinnersS'))}</div>`}
+      ${res.snapshot.length ? ticketList(res.snapshot, res.totalTickets, me) : ''}`;
+    first = false;
+  };
+  lastRender();
+}
+
 async function run(byId) {
   const btn = $('run');
   btn.disabled = true;
   clearInterval(countdownTimer);
   lastRender = null;
-  $('out').innerHTML = verdict('load', '', t('loading'), esc(t('loadingSub'))).replace('<div class="ico"></div>', '<div class="spin" style="grid-row:span 2"></div>').replace('<b>', '<b style="font-size:20px">');
+  $('out').innerHTML = verdict('load', '', t('loading'), esc(t(mode === 'season' ? 'loadingSubS' : 'loadingSub'))).replace('<div class="ico"></div>', '<div class="spin" style="grid-row:span 2"></div>').replace('<b>', '<b style="font-size:20px">');
   try {
     let data;
     lookedUpByHash = false;
@@ -699,7 +1087,16 @@ async function run(byId) {
       url.searchParams.delete('contest');
       url.searchParams.delete('no');
       url.searchParams.delete('hash');
-      if (/^[0-9a-f]{64}$/i.test(q)) {
+      url.searchParams.delete('season');
+      if (mode === 'season') {
+        if (!/^\d+$/.test(q)) throw new Error(t('badInputS'));
+        url.searchParams.set('season', q);
+        history.replaceState(null, '', url);
+        const r = await fetch(`${api}/game/season/fairness/${q}`);
+        if (r.status === 404) throw new Error(t('notFoundS', { id: q }));
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        data = await r.json();
+      } else if (/^[0-9a-f]{64}$/i.test(q)) {
         url.searchParams.set('hash', q.toLowerCase());
         history.replaceState(null, '', url);
         const r = await fetch(`${api}/contests/fairness/by-hash/${q.toLowerCase()}`);
@@ -729,7 +1126,12 @@ async function run(byId) {
         throw new Error(t('badInput'));
       }
     }
-    if (data.status !== 'completed' || !data.drawSeed) renderPending(data);
+    if (data.kind === 'season_draw') {
+      // pasted season data in raffle mode: switch the page to the season wording
+      if (mode !== 'season') { mode = 'season'; applyLang(); }
+      if (data.status !== 'drawn' || !data.seed) renderSeasonPending(data);
+      else renderSeasonResult(data, await verifySeason(data));
+    } else if (data.status !== 'completed' || !data.drawSeed) renderPending(data);
     else renderResult(data, await verify(data));
   } catch (e) {
     lastRender = null;
@@ -746,6 +1148,19 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
   history.replaceState(null, '', url);
   applyLang();
 }));
+document.querySelectorAll('.mode button').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.mode === mode) return;
+  mode = b.dataset.mode;
+  clearInterval(countdownTimer);
+  lastRender = null;
+  $('out').innerHTML = '';
+  $('contest').value = '';
+  const url = new URL(location.href);
+  for (const k of ['contest', 'no', 'hash', 'season']) url.searchParams.delete(k);
+  history.replaceState(null, '', url);
+  applyLang();
+  $('contest').focus();
+}));
 $('run').addEventListener('click', () => run());
 $('contest').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
 $('me').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
@@ -761,7 +1176,7 @@ applyLang();
 loadBls();
 
 if (qs.get('me')) $('me').value = qs.get('me');
-const preset = qs.get('hash') || qs.get('no');
+const preset = mode === 'season' ? qs.get('season') : qs.get('hash') || qs.get('no');
 if (preset) { $('contest').value = preset; run(); }
 else if (/^\d+$/.test(qs.get('contest') || '')) run(qs.get('contest'));
 </script>
