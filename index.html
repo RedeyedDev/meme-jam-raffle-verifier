@@ -352,11 +352,11 @@ const I18N = {
       'Every season, 30% of all GRAM and USDT paid for Season Passes goes into the season fund. Pass holders get tickets: <code>1</code> for the Pass and <code>1</code> for every tier reached. The game team’s own accounts take no part in the draw and aren’t on the list.',
       'Tickets freeze the moment the season ends. Points and Passes after that already belong to the next season.',
       'The draw uses the <b>first TON masterchain block</b> generated at or after the season end. Its hash doesn’t exist until then, so nobody can know the outcome while tiers can still be earned, the game included.',
-      'Seed = <code>sha256("season:" + seasonId + ":draw:" + list + ":block:" + blockHash)</code>. The list is <code>userId:tickets</code> pairs sorted by userId and joined with commas. There are no secrets in it at all.',
+      'Seed = <code>sha256("season:" + seasonNumber + ":draw:" + list + ":block:" + blockHash)</code>. The list is <code>userId:tickets</code> pairs sorted by userId and joined with commas. There are no secrets in it at all.',
       'The seed starts a small deterministic generator (cyrb128 + sfc32). For each place it gives a number in [0, 1); multiplied by the tickets left, that is a position in the weighted list. A winner leaves the list with all their tickets, so nobody wins twice. Ten winners split the fund: 50%, 15%, 15%, and the remaining 20% equally among places 4–10.',
     ],
     loadingSubS: 'Fetching the ticket list and the TON block',
-    seasonN: 'Season {n}', techIdS: 'Technical id of this season: the seasonId value in the seed formula',
+    seasonN: 'Season {n}',
     vWaitSubS: 'The draw runs a couple of minutes after the season ends, as soon as the TON block is out.',
     endsInS: 'The season ends in {t}', drawingS: 'The season is over, the draw is about to run.',
     sInDraw: 'In the draw', sWinners: 'Winners', sBlock: 'TON block', sEnds: 'Season ends', sFund: 'Prize fund', sFundEmpty: 'Empty so far',
@@ -364,7 +364,7 @@ const I18N = {
     tix: 'Tickets', tixSub: 'Frozen when the season ended: 1 for the Pass + 1 for every tier reached.', tixList: 'List · userId:tickets', tixLater: 'The list is published when the season ends.',
     blk: 'TON block', blkSub: 'The first masterchain block after the season ended. Nobody could know its hash earlier.', blkNo: 'Block', blkHash: 'Root hash',
     blkLater: 'Doesn’t exist yet: it will be the first block after the season ends.', blkLegacy: 'This season was drawn before the block was added to the seed.',
-    sd: 'Seed', sdSub: 'sha256 of the season id, the ticket list and the block hash. Every winner is derived from it.', sdLater: 'Appears after the draw.',
+    sd: 'Seed', sdSub: 'sha256 of the season number, the ticket list and the block hash. Every winner is derived from it.', sdLater: 'Appears after the draw.',
     tlEnded: 'Season ended', tlBlock: 'TON block out',
     cSList: 'The ticket list matches the totals recorded at the draw ({p} players, {t} tickets)',
     cSBlockHash: 'Block {n}: the hash used by the game matches the TON blockchain (asked {src} directly)',
@@ -372,7 +372,7 @@ const I18N = {
     cSBlockSkip: 'TON block check skipped: the public TON APIs didn’t answer. Open the block in an explorer and compare the root hash yourself, or try again in a minute.',
     cSDrawn: 'The draw ran {d} s after the block came out',
     cSLegacy: 'No TON block: this season was drawn before the block was added to the seed.',
-    cSSeed: 'sha256(season id + ticket list + block hash) equals the published seed',
+    cSSeed: 'sha256(season number + ticket list + block hash) equals the published seed',
     cSShares: 'Prizes follow the published split of the fund ({fund})',
     youWonS: '🏆 You took place {place}: {prize}',
     noWinnersS: 'No Pass holders took part, so there are no winners.',
@@ -429,11 +429,11 @@ const I18N = {
       'Каждый сезон 30% всех GRAM и USDT, заплаченных за Season Pass, идут в фонд сезона. Владельцы Pass получают билеты: <code>1</code> за Pass и <code>1</code> за каждый взятый тир. Аккаунты команды игры в розыгрыше не участвуют, в списке их нет.',
       'Билеты замораживаются в момент конца сезона. Очки и Pass после него идут уже в следующий сезон.',
       'Розыгрыш берёт <b>первый блок мастерчейна TON</b>, вышедший не раньше конца сезона. До этого его хеша не существует, поэтому исход не знает никто, пока ещё можно брать тиры, — в том числе игра.',
-      'Seed = <code>sha256("season:" + seasonId + ":draw:" + список + ":block:" + хешБлока)</code>. Список — пары <code>userId:билетов</code>, отсортированные по userId, через запятую. Секретов в нём нет вообще.',
+      'Seed = <code>sha256("season:" + номерСезона + ":draw:" + список + ":block:" + хешБлока)</code>. Список — пары <code>userId:билетов</code>, отсортированные по userId, через запятую. Секретов в нём нет вообще.',
       'Seed запускает небольшой детерминированный генератор (cyrb128 + sfc32). Для каждого места он даёт число в [0, 1); умноженное на число оставшихся билетов, оно даёт позицию во взвешенном списке. Победитель уходит из списка со всеми билетами — дважды выиграть нельзя. Десять победителей делят фонд: 50%, 15%, 15%, остальные 20% поровну между местами 4–10.',
     ],
     loadingSubS: 'Загружаю список билетов и блок TON',
-    seasonN: 'Сезон {n}', techIdS: 'Технический id сезона — значение seasonId в формуле seed',
+    seasonN: 'Сезон {n}',
     vWaitSubS: 'Розыгрыш проходит через пару минут после конца сезона — как только выйдет блок TON.',
     endsInS: 'Сезон закончится через {t}', drawingS: 'Сезон закончен, розыгрыш вот-вот пройдёт.',
     sInDraw: 'В розыгрыше', sWinners: 'Победителей', sBlock: 'Блок TON', sEnds: 'Конец сезона', sFund: 'Призовой фонд', sFundEmpty: 'Пока пуст',
@@ -441,7 +441,7 @@ const I18N = {
     tix: 'Билеты', tixSub: 'Заморожены в момент конца сезона: 1 за Pass + 1 за каждый взятый тир.', tixList: 'Список · userId:билетов', tixLater: 'Список публикуется, когда сезон закончится.',
     blk: 'Блок TON', blkSub: 'Первый блок мастерчейна после конца сезона. Раньше его хеш не знал никто.', blkNo: 'Блок', blkHash: 'Root hash',
     blkLater: 'Ещё не существует: это будет первый блок после конца сезона.', blkLegacy: 'Этот сезон разыгран до того, как блок вошёл в seed.',
-    sd: 'Seed', sdSub: 'sha256 от id сезона, списка билетов и хеша блока. Из него выводится каждый победитель.', sdLater: 'Появится после розыгрыша.',
+    sd: 'Seed', sdSub: 'sha256 от номера сезона, списка билетов и хеша блока. Из него выводится каждый победитель.', sdLater: 'Появится после розыгрыша.',
     tlEnded: 'Сезон закончен', tlBlock: 'Вышел блок TON',
     cSList: 'Список билетов сходится с итогами, записанными при розыгрыше ({p} игроков, {t} билетов)',
     cSBlockHash: 'Блок {n}: хеш, который использовала игра, совпадает с блокчейном TON (спросили напрямую у {src})',
@@ -449,7 +449,7 @@ const I18N = {
     cSBlockSkip: 'Проверка блока TON пропущена: публичные API TON не ответили. Открой блок в обозревателе и сравни root hash сам или попробуй через минуту.',
     cSDrawn: 'Розыгрыш проведён через {d} с после выхода блока',
     cSLegacy: 'Блока TON нет: этот сезон разыгран до того, как блок вошёл в seed.',
-    cSSeed: 'sha256(id сезона + список билетов + хеш блока) совпадает с опубликованным seed',
+    cSSeed: 'sha256(номер сезона + список билетов + хеш блока) совпадает с опубликованным seed',
     cSShares: 'Призы соответствуют объявленным долям фонда ({fund})',
     youWonS: '🏆 Твоё место — {place}: {prize}',
     noWinnersS: 'Владельцев Pass в розыгрыше не было — победителей нет.',
@@ -506,11 +506,11 @@ const I18N = {
       'Щосезону 30% усіх GRAM і USDT, сплачених за Season Pass, ідуть у фонд сезону. Власники Pass отримують квитки: <code>1</code> за Pass і <code>1</code> за кожен узятий тир. Акаунти команди гри в розіграші участі не беруть, у списку їх немає.',
       'Квитки заморожуються в момент кінця сезону. Очки та Pass після нього йдуть уже в наступний сезон.',
       'Розіграш бере <b>перший блок мастерчейну TON</b>, що вийшов не раніше кінця сезону. До цього його хешу не існує, тож результат не знає ніхто, поки ще можна брати тири, — зокрема й гра.',
-      'Seed = <code>sha256("season:" + seasonId + ":draw:" + список + ":block:" + хешБлоку)</code>. Список — пари <code>userId:квитків</code>, відсортовані за userId, через кому. Секретів у ньому немає взагалі.',
+      'Seed = <code>sha256("season:" + номерСезону + ":draw:" + список + ":block:" + хешБлоку)</code>. Список — пари <code>userId:квитків</code>, відсортовані за userId, через кому. Секретів у ньому немає взагалі.',
       'Seed запускає невеликий детермінований генератор (cyrb128 + sfc32). Для кожного місця він дає число в [0, 1); помножене на кількість квитків, що залишилися, воно дає позицію у зваженому списку. Переможець виходить зі списку з усіма квитками — двічі виграти неможливо. Десять переможців ділять фонд: 50%, 15%, 15%, решту 20% порівну між місцями 4–10.',
     ],
     loadingSubS: 'Завантажую список квитків і блок TON',
-    seasonN: 'Сезон {n}', techIdS: 'Технічний id сезону — значення seasonId у формулі seed',
+    seasonN: 'Сезон {n}',
     vWaitSubS: 'Розіграш відбувається за кілька хвилин після кінця сезону — щойно вийде блок TON.',
     endsInS: 'Сезон закінчиться через {t}', drawingS: 'Сезон закінчено, розіграш от-от відбудеться.',
     sInDraw: 'У розіграші', sWinners: 'Переможців', sBlock: 'Блок TON', sEnds: 'Кінець сезону', sFund: 'Призовий фонд', sFundEmpty: 'Поки порожній',
@@ -518,7 +518,7 @@ const I18N = {
     tix: 'Квитки', tixSub: 'Заморожені в момент кінця сезону: 1 за Pass + 1 за кожен узятий тир.', tixList: 'Список · userId:квитків', tixLater: 'Список публікується, коли сезон закінчиться.',
     blk: 'Блок TON', blkSub: 'Перший блок мастерчейну після кінця сезону. Раніше його хеш не знав ніхто.', blkNo: 'Блок', blkHash: 'Root hash',
     blkLater: 'Ще не існує: це буде перший блок після кінця сезону.', blkLegacy: 'Цей сезон розіграно до того, як блок увійшов у seed.',
-    sd: 'Seed', sdSub: 'sha256 від id сезону, списку квитків і хешу блоку. З нього виводиться кожен переможець.', sdLater: 'Зʼявиться після розіграшу.',
+    sd: 'Seed', sdSub: 'sha256 від номера сезону, списку квитків і хешу блоку. З нього виводиться кожен переможець.', sdLater: 'Зʼявиться після розіграшу.',
     tlEnded: 'Сезон закінчено', tlBlock: 'Вийшов блок TON',
     cSList: 'Список квитків збігається з підсумками, записаними під час розіграшу ({p} гравців, {t} квитків)',
     cSBlockHash: 'Блок {n}: хеш, який використала гра, збігається з блокчейном TON (запитали напряму в {src})',
@@ -526,7 +526,7 @@ const I18N = {
     cSBlockSkip: 'Перевірку блоку TON пропущено: публічні API TON не відповіли. Відкрий блок в оглядачі й порівняй root hash сам або спробуй за хвилину.',
     cSDrawn: 'Розіграш проведено через {d} с після виходу блоку',
     cSLegacy: 'Блоку TON немає: цей сезон розіграно до того, як блок увійшов у seed.',
-    cSSeed: 'sha256(id сезону + список квитків + хеш блоку) збігається з опублікованим seed',
+    cSSeed: 'sha256(номер сезону + список квитків + хеш блоку) збігається з опублікованим seed',
     cSShares: 'Призи відповідають оголошеним часткам фонду ({fund})',
     youWonS: '🏆 Твоє місце — {place}: {prize}',
     noWinnersS: 'Власників Pass у розіграші не було — переможців немає.',
@@ -712,7 +712,9 @@ function seedRng(seed) {
 }
 // entrants: [[userId, tickets], …]
 const seasonCanon = (entrants) => entrants.slice().sort((a, b) => a[0] - b[0]).map((e) => `${e[0]}:${e[1]}`).join(',');
-const seasonPreimage = (seasonId, entrants, blockHash) => `season:${seasonId}:draw:${seasonCanon(entrants)}${blockHash ? `:block:${String(blockHash).toLowerCase()}` : ''}`;
+/** В формуле — номер сезона; `seedKey` отличается от него только у сезонов, разыгранных старой формулой (в сохранённом JSON — поле seasonId). */
+const seasonKey = (data) => data.seedKey ?? data.seasonId ?? data.idx;
+const seasonPreimage = (seasonNo, entrants, blockHash) => `season:${seasonNo}:draw:${seasonCanon(entrants)}${blockHash ? `:block:${String(blockHash).toLowerCase()}` : ''}`;
 // Weighted pick without replacement: a winner leaves with all their tickets.
 function pickSeasonWinners(seed, entrants, winners) {
   const pool = entrants.filter((e) => e[1] > 0).map((e) => [e[0], e[1]]).sort((a, b) => a[0] - b[0]);
@@ -812,7 +814,7 @@ async function verifySeason(data) {
     add('info', 'cSLegacy');
   }
 
-  const preimage = seasonPreimage(data.seasonId, entries, data.blockHash);
+  const preimage = seasonPreimage(seasonKey(data), entries, data.blockHash);
   const seed = hex(await sha256(enc.encode(preimage)));
   add(seed === String(data.seed).toLowerCase() ? 'ok' : 'bad', 'cSSeed', {}, seed);
 
@@ -967,7 +969,6 @@ function renderResult(data, res) {
 function seasonHead(data, drawn) {
   return `<div class="rhead rise">
     <span class="num">${esc(t('seasonN', { n: data.idx }))}</span><span class="ttl">${esc(data.name || '')}</span>
-    <span class="pill" title="${esc(t('techIdS'))}">seasonId ${esc(data.seasonId)}</span>
     <span class="pill ${drawn ? 'done' : ''}">${esc(t(drawn ? 'stDone' : 'stWait'))}</span></div>`;
 }
 const blockLink = (seqno) => `<a href="${tonBlockUrl(seqno)}" target="_blank" rel="noopener">${esc(seqno)}</a>`;

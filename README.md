@@ -62,7 +62,7 @@ At the end of every season the season fund (30% of all GRAM and USDT paid for Pa
 ```
 1. list  = "userId:tickets" pairs sorted by userId, joined with ","
 2. block = first masterchain block with gen_utime >= ceil(endAt), i.e. the block before it is earlier than endAt
-3. seed  = sha256("season:" + seasonId + ":draw:" + list + ":block:" + rootHashHex)   // lowercase hex
+3. seed  = sha256("season:" + seasonNumber + ":draw:" + list + ":block:" + rootHashHex)   // lowercase hex
 4. rng   = sfc32 seeded with cyrb128(seed), 12 warm-up steps
    for place = 1, 2, … 10:
      r      = floor(rng() * (sum of remaining tickets))

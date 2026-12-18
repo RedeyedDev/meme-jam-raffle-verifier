@@ -29,7 +29,7 @@ the full BLS check, as does the drand CLI.
 The Season Pass prize draw has no secret at all:
   1. tickets freeze when the season ends: 1 for the Pass + 1 per tier reached
   2. block = the first TON masterchain block with gen_utime >= season end
-  3. seed = sha256("season:{seasonId}:draw:{userId:tickets,...}:block:{root hash hex}")
+  3. seed = sha256("season:{season number}:draw:{userId:tickets,...}:block:{root hash hex}")
      (pairs sorted by userId)
   4. rng = sfc32 seeded with cyrb128(seed), 12 warm-up steps; for each place
        r = floor(rng() * tickets left); the entry covering position r wins
@@ -173,9 +173,11 @@ def ton_header(seqno):
 
 
 def verify_season(data) -> int:
-    idx, season_id = data.get("idx"), int(data["seasonId"])
+    idx = data.get("idx")
+    # the number inside the seed formula: the season number (seedKey differs only for seasons drawn by the old formula)
+    season_key = int(data.get("seedKey", data.get("seasonId", idx)))
     if data.get("status") != "drawn" or not data.get("seed"):
-        print(f"Season {idx} (seasonId {season_id}) is not drawn yet (status={data.get('status')}).")
+        print(f"Season {idx} is not drawn yet (status={data.get('status')}).")
         print(f"  season ends {data.get('endAt')}; {data.get('entrantsCount')} Pass holders, {data.get('ticketsTotal')} tickets so far")
         return 0
 
@@ -186,7 +188,7 @@ def verify_season(data) -> int:
         ok &= bool(cond)
         print(f"{'✓' if cond else '✗'} {msg}")
 
-    print(f"Season {idx} (seasonId {season_id}): {data.get('name', '')} — Season Pass prize draw\n")
+    print(f"Season {idx}: {data.get('name', '')} — Season Pass prize draw\n")
     entries = sorted(([int(u), int(c)] for u, c in data["entrants"] if int(c) > 0), key=lambda e: e[0])
     tickets = sum(c for _, c in entries)
     check(len(entries) == int(data["entrantsCount"]) and tickets == int(data["ticketsTotal"]),
@@ -211,8 +213,8 @@ def verify_season(data) -> int:
         print("· no TON block — this season was drawn before the block was added to the seed")
 
     canon = ",".join(f"{u}:{c}" for u, c in entries)
-    seed = hashlib.sha256(f"season:{season_id}:draw:{canon}{':block:' + block_hash if block_hash else ''}".encode()).hexdigest()
-    check(seed == (data.get("seed") or "").lower(), f"sha256(season id + ticket list + block hash) == published seed  {seed}")
+    seed = hashlib.sha256(f"season:{season_key}:draw:{canon}{':block:' + block_hash if block_hash else ''}".encode()).hexdigest()
+    check(seed == (data.get("seed") or "").lower(), f"sha256(season number + ticket list + block hash) == published seed  {seed}")
 
     print()
     picked = pick_season_winners(seed, entries, int(data["winnersCount"]))
