@@ -769,11 +769,18 @@ async function tonHeader(seqno) {
   }
 }
 
-const units = (v, dec, show = 4) => {
+/** Сумма для показа — до сотых (проверки сравнивают точные значения в минимальных единицах, не эти строки). */
+const units = (v, dec, show = 2) => {
   const b = BigInt(v || 0);
-  const str = b.toString().padStart(dec + 1, '0');
-  const frac = str.slice(-dec).slice(0, show).replace(/0+$/, '');
-  return frac ? `${str.slice(0, -dec)}.${frac}` : str.slice(0, -dec);
+  const step = 10n ** BigInt(dec - show);
+  const r = (b + step / 2n) / step;
+  if (r === 0n && b > 0n) {
+    // меньше половины сотой — показываем как есть, а не «0.00»
+    const str = b.toString().padStart(dec + 1, '0');
+    return `${str.slice(0, -dec)}.${str.slice(-dec).replace(/0+$/, '')}`;
+  }
+  const str = r.toString().padStart(show + 1, '0');
+  return `${str.slice(0, -show)}.${str.slice(-show)}`;
 };
 const money = (usdtMicro, tonNano) => [BigInt(usdtMicro || 0) > 0n && `${units(usdtMicro, 6)} USDT`, BigInt(tonNano || 0) > 0n && `${units(tonNano, 9)} GRAM`].filter(Boolean).join(' + ');
 

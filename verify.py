@@ -219,8 +219,8 @@ def verify_season(data) -> int:
     announced = sorted(data["winners"], key=lambda w: int(w["place"]))
     check(len(picked) == len(announced), f"{len(picked)} winners recomputed, {len(announced)} announced")
     for uid, w in zip(picked, announced):
-        prize = " + ".join(p for p in (f"{int(w['usdtMicro']) / 1e6:g} USDT" if int(w["usdtMicro"]) else "",
-                                       f"{int(w['tonNano']) / 1e9:g} GRAM" if int(w["tonNano"]) else "") if p)
+        prize = " + ".join(p for p in (f"{int(w['usdtMicro']) / 1e6:.2f} USDT" if int(w["usdtMicro"]) else "",
+                                       f"{int(w['tonNano']) / 1e9:.2f} GRAM" if int(w["tonNano"]) else "") if p)
         check(uid == int(w["userId"]), f"place {w['place']} ({prize or '—'}): recomputed #{uid}, announced #{w['userId']}")
 
     if announced and len(announced) == int(data["winnersCount"]):
