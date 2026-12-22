@@ -349,7 +349,7 @@ const I18N = {
     lSeason: 'Season', seasonph: 'Season number', pasteHintS: 'Paste a saved /game/season/fairness/:number response to verify it without contacting the game API.',
     howTitleS: 'How the season draw works',
     stepsS: [
-      'Every season, 70% of all GRAM and USDT paid for Season Passes goes into the season fund (30% in season 1). Pass holders get tickets: <code>1</code> for the Pass and <code>1</code> for every tier reached. The game team’s own accounts take no part in the draw and aren’t on the list.',
+      'Every season, 70% of every Season Pass goes into the season fund (30% in season 1). GRAM and USDT payments go in as they are; since December 22, 2026, a Pass paid in Stars adds GRAM at the current rate, minus the Stars withdrawal fee. Pass holders get tickets: <code>1</code> for the Pass and <code>1</code> for every tier reached. The game team’s own accounts take no part in the draw and aren’t on the list.',
       'Tickets freeze the moment the season ends. Points and Passes after that already belong to the next season.',
       'The draw uses the <b>first TON masterchain block</b> generated at or after the season end. Its hash doesn’t exist until then, so nobody can know the outcome while tiers can still be earned, the game included.',
       'Seed = <code>sha256("season:" + seasonNumber + ":draw:" + list + ":block:" + blockHash)</code>. The list is <code>userId:tickets</code> pairs sorted by userId and joined with commas. There are no secrets in it at all.',
@@ -426,7 +426,7 @@ const I18N = {
     lSeason: 'Сезон', seasonph: 'Номер сезона', pasteHintS: 'Вставь сохранённый ответ /game/season/fairness/:номер — проверка пройдёт без обращения к API игры.',
     howTitleS: 'Как устроен розыгрыш сезона',
     stepsS: [
-      'Каждый сезон 70% всех GRAM и USDT, заплаченных за Season Pass, идут в фонд сезона (в сезоне 1 — 30%). Владельцы Pass получают билеты: <code>1</code> за Pass и <code>1</code> за каждый взятый тир. Аккаунты команды игры в розыгрыше не участвуют, в списке их нет.',
+      'Каждый сезон 70% от каждого Season Pass идут в фонд сезона (в сезоне 1 — 30%). Оплата GRAM и USDT идёт в фонд в той же валюте; с 22 декабря 2026 Pass за Stars добавляет GRAM по курсу, за вычетом комиссии на вывод Stars. Владельцы Pass получают билеты: <code>1</code> за Pass и <code>1</code> за каждый взятый тир. Аккаунты команды игры в розыгрыше не участвуют, в списке их нет.',
       'Билеты замораживаются в момент конца сезона. Очки и Pass после него идут уже в следующий сезон.',
       'Розыгрыш берёт <b>первый блок мастерчейна TON</b>, вышедший не раньше конца сезона. До этого его хеша не существует, поэтому исход не знает никто, пока ещё можно брать тиры, — в том числе игра.',
       'Seed = <code>sha256("season:" + номерСезона + ":draw:" + список + ":block:" + хешБлока)</code>. Список — пары <code>userId:билетов</code>, отсортированные по userId, через запятую. Секретов в нём нет вообще.',
@@ -503,7 +503,7 @@ const I18N = {
     lSeason: 'Сезон', seasonph: 'Номер сезону', pasteHintS: 'Встав збережену відповідь /game/season/fairness/:номер — перевірка пройде без звернення до API гри.',
     howTitleS: 'Як влаштований розіграш сезону',
     stepsS: [
-      'Щосезону 70% усіх GRAM і USDT, сплачених за Season Pass, ідуть у фонд сезону (у сезоні 1 — 30%). Власники Pass отримують квитки: <code>1</code> за Pass і <code>1</code> за кожен узятий тир. Акаунти команди гри в розіграші участі не беруть, у списку їх немає.',
+      'Щосезону 70% від кожного Season Pass ідуть у фонд сезону (у сезоні 1 — 30%). Оплата GRAM і USDT іде у фонд у тій самій валюті; з 22 грудня 2026 Pass за Stars додає GRAM за курсом, за вирахуванням комісії на виведення Stars. Власники Pass отримують квитки: <code>1</code> за Pass і <code>1</code> за кожен узятий тир. Акаунти команди гри в розіграші участі не беруть, у списку їх немає.',
       'Квитки заморожуються в момент кінця сезону. Очки та Pass після нього йдуть уже в наступний сезон.',
       'Розіграш бере <b>перший блок мастерчейну TON</b>, що вийшов не раніше кінця сезону. До цього його хешу не існує, тож результат не знає ніхто, поки ще можна брати тири, — зокрема й гра.',
       'Seed = <code>sha256("season:" + номерСезону + ":draw:" + список + ":block:" + хешБлоку)</code>. Список — пари <code>userId:квитків</code>, відсортовані за userId, через кому. Секретів у ньому немає взагалі.',

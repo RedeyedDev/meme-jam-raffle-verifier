@@ -52,7 +52,7 @@ drand beacons are fetched directly from the drand relays (`api.drand.sh`, `api2.
 
 **Open in the browser:** https://redeyeddev.github.io/meme-jam-raffle-verifier/?season=1 (the season number), or switch the page to "Season Pass draw". `?me=<your id>` highlights your tickets and your place.
 
-At the end of every season the season fund (70% of all GRAM and USDT paid for Passes; 30% in season 1) is split among ten Pass holders. This draw has no secret seed at all. Its inputs are public, and the one that decides the outcome doesn't exist until the season is over:
+At the end of every season the season fund (70% of every Pass; 30% in season 1; since December 22, 2026, a Pass paid in Stars adds GRAM at the current rate, minus the Stars withdrawal fee) is split among ten Pass holders. This draw has no secret seed at all. Its inputs are public, and the one that decides the outcome doesn't exist until the season is over:
 
 | Input | Fixed when | Who controls it |
 |---|---|---|
